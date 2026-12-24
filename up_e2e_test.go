@@ -110,7 +110,7 @@ commands = ["echo why it broke; test -e fixed", "touch second"]
 func TestUpKilledIsRetried(t *testing.T) {
 	s := newSandbox(t)
 	repo := s.repo()
-	s.config("[[hooks.on_setup]]\ncommands = ['touch started; '''+'''i=0; while test ! -e go && test $i -lt 300; do sleep 0.1; i=$((i+1)); done']", nil)
+	s.config("[[hooks.on_setup]]\ncommands = ['touch started; i=0; while test ! -e go && test $i -lt 300; do sleep 0.1; i=$((i+1)); done']", nil)
 	cmd := s.command(repo, "up")
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
