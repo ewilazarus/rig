@@ -56,10 +56,10 @@ func TestDoctorFindings(t *testing.T) {
 				code = 1
 			}
 			got := decode[[]finding](t, s.must(code, repo, "doctor", "--json").stdout)
-			if len(got) != 1 || got[0].Level != tc.level || !strings.Contains(got[0].Message, tc.want) {
+			if len(got) != 1 || got[0].Level != tc.level || !strings.Contains(filepath.ToSlash(got[0].Message), tc.want) {
 				t.Errorf("got %+v", got)
 			}
-			contains(t, s.must(code, repo, "doctor").stderr, tc.want)
+			contains(t, filepath.ToSlash(s.must(code, repo, "doctor").stderr), tc.want)
 			// Nothing here can be fixed, least of all by deleting a file.
 			s.must(code, repo, "doctor", "--fix")
 			for file := range tc.files {
@@ -72,6 +72,7 @@ func TestDoctorFindings(t *testing.T) {
 }
 
 func TestDoctorFixesScriptMode(t *testing.T) {
+	skipOnWindows(t, "every script counts as executable")
 	s := newSandbox(t)
 	repo := s.repo()
 	s.config("[[hooks.on_setup]]\ncommands = ['go']", map[string]string{"bin/go": "#!/bin/sh\ntouch ran\n"})

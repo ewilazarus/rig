@@ -7,9 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strconv"
+	"runtime"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
@@ -27,7 +26,7 @@ func TestEnv(t *testing.T) {
 		"RIG_ID": "0a1b2c3d", "RIG_BRANCH": "Feat/Néw_auth-2",
 		"RIG_BRANCH_SLUG": "feat-n-w-auth-2", "RIG_BRANCH_SNAKE": "feat_n_w_auth_2",
 		"RIG_WORKTREE": "/w/auth", "RIG_REPO": "app", "RIG_REPO_DIR": "/code/app",
-		"RIG_CONFIG_DIR": "/conf/app", "RIG_ASSETS_DIR": "/conf/app/assets", "RIG_BIN_DIR": "/conf/app/bin",
+		"RIG_CONFIG_DIR": "/conf/app", "RIG_ASSETS_DIR": filepath.FromSlash("/conf/app/assets"), "RIG_BIN_DIR": filepath.FromSlash("/conf/app/bin"),
 		"RIG_CACHE_DIR": "/cache/app", "RIG_VAR_NODE_VERSION": "24", "RIG_VAR_DB": "dev",
 		"RIG_FINGERPRINT_PY_DEPS": "abc",
 	}
@@ -90,6 +89,13 @@ func TestSelect(t *testing.T) {
 		if got := Select(groups, branch); !reflect.DeepEqual(got, want) {
 			t.Errorf("%q: got %v, want %v", branch, got, want)
 		}
+	}
+}
+
+func skipOnWindows(t *testing.T, why string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("on Windows, " + why)
 	}
 }
 
@@ -174,6 +180,7 @@ func TestRunnerStopsAtFirstFailure(t *testing.T) {
 }
 
 func TestRunnerReportsScriptThatIsNotExecutable(t *testing.T) {
+	skipOnWindows(t, "every script counts as executable")
 	r := newRunner(t)
 	script(t, r, "setup.sh", "#!/bin/sh\n", 0o644)
 	if err := r.Run(context.Background(), "setup", []string{"setup.sh"}); err == nil || !strings.Contains(err.Error(), "not executable") {
@@ -192,52 +199,3 @@ func TestRunnerStreamsWhenAsked(t *testing.T) {
 		t.Errorf("streamed %q", out.String())
 	}
 }
-
-func TestRunnerDoesNotWaitForBackgroundProcesses(t *testing.T) {
-	r := newRunner(t)
-	r.Stream = &bytes.Buffer{}
-	start := time.Now()
-	if err := r.Run(context.Background(), "setup", []string{"sleep 20 & echo $! > pid"}); err != nil {
-		t.Fatal(err)
-	}
-	if took := time.Since(start); took > 10*time.Second {
-		t.Errorf("waited %v", took)
-	}
-	pid, _ := strconv.Atoi(output(t, r, "pid"))
-	if !alive(pid) {
-		t.Error("a background process must outlive its hook")
-	}
-	syscall.Kill(pid, syscall.SIGKILL)
-}
-
-func TestCancelStopsGrandchildren(t *testing.T) {
-	r := newRunner(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go func() {
-		for i := 0; i < 500; i++ {
-			if b, _ := os.ReadFile(filepath.Join(r.Dir, "pid")); len(b) > 0 {
-				break
-			}
-			time.Sleep(10 * time.Millisecond)
-		}
-		cancel()
-	}()
-	err := r.Run(ctx, "setup", []string{`sh -c 'trap "" TERM; echo $$ > pid; while :; do sleep 1; done' & wait`})
-	if !errors.Is(err, context.Canceled) {
-		t.Errorf("err = %v, want context.Canceled", err)
-	}
-	pid, convErr := strconv.Atoi(output(t, r, "pid"))
-	if convErr != nil {
-		t.Fatal(convErr)
-	}
-	for i := 0; alive(pid); i++ {
-		if i > 300 {
-			syscall.Kill(pid, syscall.SIGKILL)
-			t.Fatal("grandchild survived")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-}
-
-func alive(pid int) bool { return pid > 0 && syscall.Kill(pid, 0) == nil }

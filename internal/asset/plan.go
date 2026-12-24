@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	slash "path"
 	"path/filepath"
 	"strings"
 	"text/template"
@@ -41,7 +42,7 @@ type Action struct {
 
 type file struct {
 	source  string
-	target  string // relative to the worktree
+	target  string // relative to the worktree, with forward slashes
 	mode    fs.FileMode
 	content []byte // set for rendered templates only
 	render  bool
@@ -122,7 +123,7 @@ func (p *planner) link(l config.Link) (Action, error) {
 		return action, err
 	}
 	if info.Mode()&fs.ModeSymlink != 0 {
-		if to, err := p.root.Readlink(l.Target); err == nil && to == source {
+		if to, err := os.Readlink(filepath.Join(p.checkout.Root, l.Target)); err == nil && to == source {
 			action.Verb = Kept
 			return action, nil
 		}
@@ -253,12 +254,12 @@ func sourceFiles(cfg *config.Config, c config.Copy, env map[string]string) (file
 				return err
 			}
 			if info.IsDir() {
-				if err := walk(path, filepath.Join(target, entry.Name())); err != nil {
+				if err := walk(path, slash.Join(target, entry.Name())); err != nil {
 					return err
 				}
 				continue
 			}
-			f, err := newFile(path, filepath.Join(target, strings.TrimSuffix(entry.Name(), TemplateSuffix)), info, env)
+			f, err := newFile(path, slash.Join(target, strings.TrimSuffix(entry.Name(), TemplateSuffix)), info, env)
 			if err != nil {
 				return err
 			}

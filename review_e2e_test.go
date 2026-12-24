@@ -39,6 +39,7 @@ func TestWorktreeMovedThenDeletedIsFoundAtItsLastPath(t *testing.T) {
 }
 
 func TestClosingTheTerminalStopsHooks(t *testing.T) {
+	skipOnWindows(t, "there is no hangup signal")
 	s := newSandbox(t)
 	repo := s.repo()
 	s.config("[[hooks.on_setup]]\ncommands = ['echo $$ > pid; touch started; sleep 20']", nil)

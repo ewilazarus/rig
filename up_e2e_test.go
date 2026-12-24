@@ -110,7 +110,7 @@ commands = ["echo why it broke; test -e fixed", "touch second"]
 func TestUpKilledIsRetried(t *testing.T) {
 	s := newSandbox(t)
 	repo := s.repo()
-	s.config("[[hooks.on_setup]]\ncommands = ['touch started; test -e go || sleep 30']", nil)
+	s.config("[[hooks.on_setup]]\ncommands = ['touch started; i=0; while test ! -e go && test $i -lt 300; do sleep 0.1; i=$((i+1)); done']", nil)
 	cmd := s.command(repo, "up")
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
@@ -127,6 +127,7 @@ func TestUpKilledIsRetried(t *testing.T) {
 }
 
 func TestUpInterruptedStopsHookAndRecordsFailure(t *testing.T) {
+	skipOnWindows(t, "one process cannot send another Ctrl-C")
 	s := newSandbox(t)
 	repo := s.repo()
 	s.config("[[hooks.on_setup]]\ncommands = ['echo $$ > pid; touch started; sleep 30']", nil)
@@ -228,7 +229,7 @@ func TestUpFromGitHook(t *testing.T) {
 	s.config("[[hooks.on_setup]]\ncommands = ['git rev-parse --show-toplevel > top']", nil)
 	mustWrite(t, filepath.Join(repo, ".git", "hooks", "post-checkout"), "#!/bin/sh\nexec rig up\n", 0o755)
 	wt := s.worktree(repo, "auth", "feat/auth")
-	if got := strings.TrimSpace(read(t, filepath.Join(wt, "top"))); got != wt {
+	if got := filepath.FromSlash(strings.TrimSpace(read(t, filepath.Join(wt, "top")))); got != wt {
 		t.Errorf("hook ran for %q, want %q", got, wt)
 	}
 }

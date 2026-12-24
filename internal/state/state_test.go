@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -51,7 +52,7 @@ func TestRecordRoundTrip(t *testing.T) {
 		t.Errorf("got %+v, %v, %v", got, ok, err)
 	}
 	info := must(os.Stat(filepath.Join(s.dir, "worktrees", want.ID+".json")))(t)
-	if info.Mode().Perm() != 0o600 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("mode = %v, want 0600: records can hold secrets", info.Mode())
 	}
 	if err := s.Delete(want.ID); err != nil {

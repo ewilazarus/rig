@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -13,13 +14,14 @@ import (
 // TestMain lets the test binary stand in for rig, so the end-to-end tests run
 // the real program without a separate build step.
 func TestMain(m *testing.M) {
-	if os.Getenv("RIG_TEST_AS_RIG") == "1" {
-		os.Unsetenv("RIG_TEST_AS_RIG")
+	if strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe") == "rig" {
 		main()
 		return
 	}
 	os.Exit(m.Run())
 }
+
+var rigName = map[bool]string{false: "rig", true: "rig.exe"}[runtime.GOOS == "windows"]
 
 // sandbox is an isolated home directory with its own XDG folders.
 type sandbox struct {
@@ -47,10 +49,19 @@ func newSandbox(t *testing.T) *sandbox {
 		t.Fatal(err)
 	}
 	// Hooks call `rig` by name, so it has to be on PATH too.
-	mustWrite(t, filepath.Join(bin, "rig"), "#!/bin/sh\nRIG_TEST_AS_RIG=1 exec '"+exe+"' \"$@\"\n", 0o755)
-	return &sandbox{t: t, home: home, env: []string{
+	if err := os.Link(exe, filepath.Join(bin, rigName)); err != nil {
+		content, err := os.ReadFile(exe)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(bin, rigName), content, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return &sandbox{t: t, home: home, env: append(windowsEnv(), []string{
 		"HOME=" + home,
-		"PATH=" + bin + ":" + os.Getenv("PATH"),
+		"USERPROFILE=" + home,
+		"PATH=" + bin + string(os.PathListSeparator) + os.Getenv("PATH"),
 		"SHELL=/bin/sh",
 		"XDG_CONFIG_HOME=" + filepath.Join(home, "config"),
 		"XDG_STATE_HOME=" + filepath.Join(home, "state"),
@@ -59,11 +70,22 @@ func newSandbox(t *testing.T) *sandbox {
 		"GIT_CONFIG_SYSTEM=/dev/null",
 		"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.com",
 		"GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.com",
-	}}
+	}...)}
+}
+
+// windowsEnv returns the variables that Windows programs can't start without.
+func windowsEnv() []string {
+	var env []string
+	for _, name := range []string{"SystemRoot", "SystemDrive", "ComSpec", "PATHEXT", "TEMP", "TMP", "ProgramFiles"} {
+		if value, ok := os.LookupEnv(name); ok {
+			env = append(env, name+"="+value)
+		}
+	}
+	return env
 }
 
 func (s *sandbox) command(dir string, args ...string) *exec.Cmd {
-	cmd := exec.Command(filepath.Join(s.home, "bin", "rig"), args...)
+	cmd := exec.Command(filepath.Join(s.home, "bin", rigName), args...)
 	cmd.Dir = dir
 	cmd.Env = s.env
 	return cmd
@@ -103,6 +125,21 @@ func (s *sandbox) git(dir string, args ...string) string {
 		s.t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
 	}
 	return strings.TrimSpace(string(out))
+}
+
+// shellPath is how sh prints path.
+func shellPath(path string) string {
+	if volume := filepath.VolumeName(path); len(volume) == 2 {
+		return "/" + strings.ToLower(volume[:1]) + filepath.ToSlash(path[2:])
+	}
+	return path
+}
+
+func skipOnWindows(t *testing.T, why string) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("on Windows, " + why)
+	}
 }
 
 func mustMkdir(t *testing.T, dir string) {

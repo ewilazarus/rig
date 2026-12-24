@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 type view struct {
@@ -34,7 +35,7 @@ conditions = { if_branch_matches = "bad-setup" }
 commands = ["false"]
 [[hooks.on_setup]]
 conditions = { if_branch_matches = "slow" }
-commands = ["touch started; test -e go || sleep 30"]
+commands = ["touch started; i=0; while test ! -e go && test $i -lt 300; do sleep 0.1; i=$((i+1)); done; touch ended"]
 [[hooks.on_teardown]]
 conditions = { if_branch_matches = "bad-teardown" }
 commands = ["false"]
@@ -92,6 +93,9 @@ commands = ["true"]
 		t.Errorf("after a kill: %q, want setup failed", got)
 	}
 	contains(t, s.must(0, trees["slow"], "status").stdout, "interrupted")
+	mustWrite(t, filepath.Join(trees["slow"], "go"), "", 0o644) // lets the orphaned hook end
+	waitFor(t, filepath.Join(trees["slow"], "ended"))
+	time.Sleep(200 * time.Millisecond) // Windows can't delete the folder until the hook has exited
 }
 
 func TestLsAll(t *testing.T) {

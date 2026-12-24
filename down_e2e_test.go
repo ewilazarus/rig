@@ -48,7 +48,7 @@ func TestDownSeesWhatSetupSaw(t *testing.T) {
 	if setup != teardown || !strings.HasPrefix(setup, "feat/auth 1 ") {
 		t.Errorf("setup saw %q, teardown saw %q", setup, teardown)
 	}
-	if got, want := read(t, s.code("where")), "|"+wt+"|"+wt+"|teardown\n"; got != want {
+	if got, want := read(t, s.code("where")), "|"+shellPath(wt)+"|"+wt+"|teardown\n"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 	if !exists(filepath.Join(wt, ".env")) {
@@ -90,7 +90,7 @@ func TestDownFollowsMove(t *testing.T) {
 	moved := s.code("moved")
 	s.git(repo, "worktree", "move", wt, moved)
 	s.must(0, moved, "down")
-	contains(t, read(t, s.code("where")), "|"+moved+"|"+moved+"|")
+	contains(t, read(t, s.code("where")), "|"+shellPath(moved)+"|"+moved+"|")
 }
 
 func TestDownAfterFailedSetup(t *testing.T) {
@@ -148,7 +148,7 @@ func TestDownGoneWorktree(t *testing.T) {
 			if read(t, s.code("setup")) != read(t, s.code("teardown")) {
 				t.Error("teardown saw different values")
 			}
-			if got, want := read(t, s.code("where")), "1|"+repo+"|"+wt+"|teardown\n"; got != want {
+			if got, want := read(t, s.code("where")), "1|"+shellPath(repo)+"|"+wt+"|teardown\n"; got != want {
 				t.Errorf("got %q, want %q", got, want)
 			}
 			if s.records() != 0 {
@@ -184,7 +184,7 @@ func TestDownWhenRepoIsGoneToo(t *testing.T) {
 	os.RemoveAll(wt)
 	os.RemoveAll(repo)
 	s.must(0, s.home, "down", wt)
-	contains(t, read(t, filepath.Join(s.configDir("app"), "ran")), s.configDir("app"))
+	contains(t, read(t, filepath.Join(s.configDir("app"), "ran")), shellPath(s.configDir("app")))
 }
 
 func TestGoneWorktreeWithoutTeardownIsForgotten(t *testing.T) {

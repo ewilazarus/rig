@@ -1,0 +1,110 @@
+name: Release
+
+# Pushing a tag such as v1.2.3 publishes a release. Running the workflow by
+# hand, or changing it in a pull request, only builds: the archives are then
+# attached to the run.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/release.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name != 'pull_request' # CI already runs there
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          check-latest: true
+      - name: Build archives
+        env:
+          CGO_ENABLED: "0"
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version="dev-${GITHUB_SHA::7}"
+          if [ "$REF_TYPE" = tag ]; then version="$REF_NAME"; fi
+          mkdir dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            os="${target%/*}" arch="${target#*/}"
+            name="rig_${os/darwin/macos}_${arch}"
+            exe=rig
+            if [ "$os" = windows ]; then exe=rig.exe; fi
+            mkdir "build-$name"
+            GOOS="$os" GOARCH="$arch" go build -trimpath \
+              -ldflags "-s -w -X github.com/ewilazarus/rig/internal/cli.buildVersion=$version" \
+              -o "build-$name/$exe" .
+            cp README.md "build-$name/"
+            if [ "$os" = windows ]; then
+              (cd "build-$name" && zip -q "../dist/$name.zip" *)
+            else
+              tar -C "build-$name" -czf "dist/$name.tar.gz" "$exe" README.md
+            fi
+          done
+          cd dist && sha256sum * > checksums.txt && cat checksums.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rig
+          path: dist/
+          if-no-files-found: error
+
+  try:
+    name: try (${{ matrix.os }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, archive: rig_linux_amd64.tar.gz }
+          - { os: macos-latest, archive: rig_macos_arm64.tar.gz }
+          - { os: windows-latest, archive: rig_windows_amd64.zip }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: rig
+      - name: Unpack and use the archive
+        shell: bash
+        run: |
+          case "${{ matrix.archive }}" in
+            *.zip) 7z x -obin "${{ matrix.archive }}" >/dev/null ;;
+            *) mkdir bin && tar -C bin -xzf "${{ matrix.archive }}" ;;
+          esac
+          export PATH="$PWD/bin:$PATH"
+          rig --version
+          git init -q demo && cd demo
+          rig init
+          printf 'version = 1\n[[hooks.on_setup]]\ncommands = ["echo $RIG_BRANCH > branch"]\n' > ~/.config/rig/demo/rig.toml
+          rig up
+          cat branch
+          rig ls
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [test, build, try]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: rig
+          path: dist
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          prerelease=
+          case "$TAG" in *-*) prerelease=--prerelease ;; esac
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag $prerelease

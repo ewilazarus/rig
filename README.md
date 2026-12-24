@@ -25,12 +25,24 @@ Your setup lives in your own config folder. Nothing is added to the repo.
 
 ## Install
 
+Download the archive for your system from the
+[latest release](https://github.com/ewilazarus/rig/releases/latest), unpack it, and put `rig`
+in a folder on your `PATH`. With the GitHub CLI, on an Apple silicon Mac:
+
 ```sh
-go install github.com/ewilazarus/rig@latest
+gh release download -R ewilazarus/rig -p 'rig_macos_arm64.tar.gz' -O - | tar -xz -C ~/.local/bin rig
 ```
 
-It needs git 2.31 or newer, on macOS or Linux. R's installation manager is also called
-`rig`; the two can't share a `PATH`.
+The archives are `rig_<linux|macos>_<amd64|arm64>.tar.gz` and `rig_windows_<amd64|arm64>.zip`.
+The programs aren't signed: if macOS blocks one you downloaded with a browser, run
+`xattr -d com.apple.quarantine rig`. To build it yourself, run `go build` with Go 1.27.
+
+`rig` needs git 2.31 or newer. R's installation manager is also called `rig`; the two can't
+share a `PATH`.
+
+**On Windows** you need [Git for Windows](https://gitforwindows.org), whose `sh` runs your
+hooks, and [Developer Mode](https://learn.microsoft.com/windows/apps/get-started/enable-your-device-for-development)
+if you use links, since Windows restricts symlinks otherwise.
 
 ## Quick start
 
@@ -180,5 +192,7 @@ go vet ./...
 go test -race ./...
 ```
 
-Set `RIG_LOG=debug` to see how a config was found. The design is in
-[docs/superpowers/specs](docs/superpowers/specs/2026-12-24-rig-design.md).
+To release, push a tag: `git tag v1.2.3 && git push origin v1.2.3`. GitHub Actions tests it,
+builds every archive and publishes them.
+
+Set `RIG_LOG=debug` to see how a config was found.

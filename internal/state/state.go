@@ -124,11 +124,11 @@ func (s *Store) Save(r Record) error {
 
 // Delete forgets a worktree and its log. A missing record is not an error.
 func (s *Store) Delete(id string) error {
-	for _, path := range []string{s.recordPath(id), s.LogPath(id)} {
-		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return err
-		}
+	if err := os.Remove(s.recordPath(id)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
 	}
+	// Windows can't delete a log that a background process still writes to.
+	_ = os.Remove(s.LogPath(id))
 	return nil
 }
 
