@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -226,4 +227,10 @@ var notEnvChar = regexp.MustCompile(`[^A-Z0-9]`)
 // EnvName turns a name into the form used in environment variables.
 func EnvName(name string) string {
 	return notEnvChar.ReplaceAllString(strings.ToUpper(name), "_")
+}
+
+// Exists reports whether dir holds a config file, readable or not.
+func Exists(dir string) bool {
+	_, err := os.Stat(filepath.Join(dir, FileName))
+	return err == nil
 }
