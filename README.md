@@ -299,3 +299,7 @@ To release, push a tag: `git tag v1.2.3 && git push origin v1.2.3`. GitHub Actio
 builds every archive and publishes them.
 
 </details>
+
+## License
+
+[MIT](LICENSE)
