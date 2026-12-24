@@ -222,3 +222,18 @@ func TestLock(t *testing.T) {
 	unlock()
 	must(s.Lock("0a1b2c3d"))(t)()
 }
+
+func TestSameGitDirUnderAnotherNameIsNotACopy(t *testing.T) {
+	s, dir := newStore(t), gitDir(t)
+	id := must(s.Claim(dir))(t)
+	if err := s.Save(Record{ID: id, GitDir: dir, Worktree: filepath.Dir(dir)}); err != nil {
+		t.Fatal(err)
+	}
+	alias := filepath.Join(t.TempDir(), "alias") // stands in for ~/Code on a case-insensitive disk
+	if err := os.Symlink(dir, alias); err != nil {
+		t.Fatal(err)
+	}
+	if got := must(s.Claim(alias))(t); got != id {
+		t.Error("the same worktree was given a second ID")
+	}
+}

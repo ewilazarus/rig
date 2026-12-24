@@ -50,12 +50,13 @@ func (c *lsCmd) Run(s *session) error {
 	if err != nil {
 		return err
 	}
-	if err := rig.Sweep(); err != nil {
-		return err
-	}
 	views := []lifecycle.View{}
 	if c.All {
-		views = append(views, rig.ListAll(s.ctx)...)
+		found, err := rig.ListAll(s.ctx)
+		if err != nil {
+			return err
+		}
+		views = append(views, found...)
 	} else {
 		checkout, err := git.Open(s.ctx, c.Path)
 		if err != nil {
@@ -95,11 +96,11 @@ func (c *statusCmd) Run(s *session) error {
 	if err != nil {
 		return err
 	}
-	if err := rig.Sweep(); err != nil {
-		return err
-	}
 	rec, checkout, ok, err := rig.Find(s.ctx, c.Path)
 	if err != nil {
+		return err
+	}
+	if err := rig.Sweep(); err != nil {
 		return err
 	}
 	v := rig.ViewUnrecorded(checkout)

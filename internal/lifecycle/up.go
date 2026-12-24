@@ -113,7 +113,7 @@ func (r *Rig) previewUp(ctx context.Context, cfg *config.Config, opts UpOptions)
 // was never torn down. One on the same branch is taken over, ID included, so
 // that a later teardown finds whatever its setup created.
 func (r *Rig) settlePredecessor(c git.Checkout) error {
-	if _, ok, err := r.Store.Find(c.GitDir); ok || err != nil {
+	if _, ok, err := r.find(c); ok || err != nil {
 		return err
 	}
 	old, ok, err := r.goneAt(c.Root)

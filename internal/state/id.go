@@ -42,11 +42,19 @@ func (s *Store) Claim(gitDir string) (string, error) {
 // copied reports whether gitDir got r's ID because someone copied the clone r
 // describes, rather than moving it.
 func copied(r Record, gitDir string) bool {
-	if r.GitDir == gitDir {
+	if sameFile(r.GitDir, gitDir) {
 		return false
 	}
 	id, err := readID(r.GitDir)
 	return err == nil && id == r.ID
+}
+
+// sameFile compares the folders rather than their names, which can differ in
+// case on macOS.
+func sameFile(a, b string) bool {
+	infoA, errA := os.Stat(a)
+	infoB, errB := os.Stat(b)
+	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
 }
 
 // readID returns "" if the worktree has no ID.

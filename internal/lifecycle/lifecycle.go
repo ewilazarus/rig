@@ -11,6 +11,7 @@ import (
 
 	"github.com/ewilazarus/rig/internal/asset"
 	"github.com/ewilazarus/rig/internal/config"
+	"github.com/ewilazarus/rig/internal/git"
 	"github.com/ewilazarus/rig/internal/hook"
 	"github.com/ewilazarus/rig/internal/state"
 )
@@ -36,6 +37,29 @@ type Outcome struct {
 	Nothing bool // there was nothing to do
 	Assets  []asset.Action
 	Hooks   []string
+}
+
+// find returns the record of a live worktree. If the worktree or its repo has
+// moved, the record is updated, so that it can still be found once deleted.
+func (r *Rig) find(c git.Checkout) (state.Record, bool, error) {
+	rec, ok, err := r.Store.Find(c.GitDir)
+	if !ok || err != nil || rec.Worktree == c.Root && rec.GitDir == c.GitDir {
+		return rec, ok, err
+	}
+	unlock, err := r.Store.Lock(rec.ID)
+	if errors.Is(err, state.ErrLocked) {
+		return rec, true, nil // whoever holds it is about to write the record
+	}
+	if err != nil {
+		return rec, true, err
+	}
+	defer unlock()
+	// Read again under the lock, or a result written meanwhile would be lost.
+	if rec, ok, err = r.Store.Load(rec.ID); !ok || err != nil {
+		return rec, ok, err
+	}
+	rec.Worktree, rec.GitDir, rec.RepoDir, rec.CommonDir = c.Root, c.GitDir, c.RepoDir, c.CommonDir
+	return rec, true, r.Store.Save(rec)
 }
 
 // CacheDir is the cache shared by all worktrees that use a config.

@@ -42,12 +42,16 @@ func (r *Rig) List(ctx context.Context, checkout git.Checkout) ([]View, error) {
 	}
 	var views []View
 	for _, wt := range worktrees {
-		rec, ok, err := r.Store.Find(wt.GitDir)
+		rec, ok, err := r.find(wt)
 		if err != nil {
 			views = append(views, View{Repo: filepath.Base(wt.RepoDir), Worktree: wt.Root, Branch: wt.Branch, State: "unknown", Error: err.Error()})
 			continue
 		}
 		views = append(views, r.view(rec, ok, wt))
+	}
+	// Only now: a moved repo's records looked deleted until find updated them.
+	if err := r.Sweep(); err != nil {
+		return nil, err
 	}
 	records, _ := r.Store.List()
 	for _, rec := range records {
@@ -59,7 +63,10 @@ func (r *Rig) List(ctx context.Context, checkout git.Checkout) ([]View, error) {
 }
 
 // ListAll describes every recorded worktree of every repo.
-func (r *Rig) ListAll(ctx context.Context) []View {
+func (r *Rig) ListAll(ctx context.Context) ([]View, error) {
+	if err := r.Sweep(); err != nil {
+		return nil, err
+	}
 	records, _ := r.Store.List()
 	var views []View
 	for _, rec := range records {
@@ -72,7 +79,7 @@ func (r *Rig) ListAll(ctx context.Context) []View {
 	slices.SortFunc(views, func(a, b View) int {
 		return cmp.Or(cmp.Compare(a.Repo, b.Repo), cmp.Compare(a.Worktree, b.Worktree))
 	})
-	return views
+	return views, nil
 }
 
 // View describes a recorded worktree. checkout is empty if it was deleted.

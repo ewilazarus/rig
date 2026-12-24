@@ -37,7 +37,7 @@ func (r *Rig) Find(ctx context.Context, path string) (rec state.Record, checkout
 	if err != nil {
 		return state.Record{}, git.Checkout{}, false, err
 	}
-	rec, ok, err = r.Store.Find(checkout.GitDir)
+	rec, ok, err = r.find(checkout)
 	if !ok && err == nil && wasHere {
 		return gone, git.Checkout{}, true, nil
 	}
