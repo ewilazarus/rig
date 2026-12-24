@@ -123,7 +123,7 @@ func (p *planner) link(l config.Link) (Action, error) {
 		return action, err
 	}
 	if info.Mode()&fs.ModeSymlink != 0 {
-		if to, err := p.root.Readlink(l.Target); err == nil && to == source {
+		if to, err := os.Readlink(filepath.Join(p.checkout.Root, l.Target)); err == nil && to == source {
 			action.Verb = Kept
 			return action, nil
 		}

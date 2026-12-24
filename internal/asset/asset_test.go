@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -199,7 +200,7 @@ func TestCopy(t *testing.T) {
 	f.cfg.Copies = []config.Copy{{Source: "run.sh", Target: "run.sh", Overwrite: true}}
 	f.ok()
 	info, err := os.Lstat(filepath.Join(f.repo, "run.sh"))
-	if err != nil || info.Mode() != 0o555 {
+	if err != nil || runtime.GOOS != "windows" && info.Mode() != 0o555 {
 		t.Errorf("mode = %v, %v", info.Mode(), err)
 	}
 	f.clean()
@@ -304,7 +305,11 @@ func TestExcludeBlock(t *testing.T) {
 	f := setup(t)
 	f.put("app/.git/info/exclude", "# mine\n*.log")
 	f.put("conf/assets/x", "")
-	f.cfg.Links = []config.Link{{Source: "x", Target: "a[1]* "}, {Source: "x", Target: "sub/#b"}}
+	odd := "a[1]* "
+	if runtime.GOOS == "windows" {
+		odd = "a[1] b" // it allows neither * nor a trailing space
+	}
+	f.cfg.Links = []config.Link{{Source: "x", Target: odd}, {Source: "x", Target: "sub/#b"}}
 	f.ok()
 	f.clean()
 	f.put("app/other/sub/#b", "")

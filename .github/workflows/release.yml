@@ -77,7 +77,7 @@ jobs:
         shell: bash
         run: |
           case "${{ matrix.archive }}" in
-            *.zip) unzip -q "${{ matrix.archive }}" -d bin ;;
+            *.zip) 7z x -obin "${{ matrix.archive }}" >/dev/null ;;
             *) mkdir bin && tar -C bin -xzf "${{ matrix.archive }}" ;;
           esac
           export PATH="$PWD/bin:$PATH"

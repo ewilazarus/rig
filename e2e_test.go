@@ -127,6 +127,14 @@ func (s *sandbox) git(dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
+// shellPath is how sh prints path.
+func shellPath(path string) string {
+	if volume := filepath.VolumeName(path); len(volume) == 2 {
+		return "/" + strings.ToLower(volume[:1]) + filepath.ToSlash(path[2:])
+	}
+	return path
+}
+
 func skipOnWindows(t *testing.T, why string) {
 	t.Helper()
 	if runtime.GOOS == "windows" {

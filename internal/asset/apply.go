@@ -59,7 +59,9 @@ func apply(ctx context.Context, root *os.Root, checkout git.Checkout, action Act
 		if err := root.MkdirAll(filepath.Dir(action.Target), 0o755); err != nil {
 			return err
 		}
-		return root.Symlink(action.link, action.Target)
+		// The folder is known to be inside the worktree by now. Root.Symlink
+		// would do, but on Windows its links to absolute paths can't be opened.
+		return os.Symlink(action.link, filepath.Join(root.Name(), action.Target))
 	case Copied:
 		for _, f := range action.files {
 			if action.mark {

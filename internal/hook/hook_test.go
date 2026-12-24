@@ -26,7 +26,7 @@ func TestEnv(t *testing.T) {
 		"RIG_ID": "0a1b2c3d", "RIG_BRANCH": "Feat/Néw_auth-2",
 		"RIG_BRANCH_SLUG": "feat-n-w-auth-2", "RIG_BRANCH_SNAKE": "feat_n_w_auth_2",
 		"RIG_WORKTREE": "/w/auth", "RIG_REPO": "app", "RIG_REPO_DIR": "/code/app",
-		"RIG_CONFIG_DIR": "/conf/app", "RIG_ASSETS_DIR": "/conf/app/assets", "RIG_BIN_DIR": "/conf/app/bin",
+		"RIG_CONFIG_DIR": "/conf/app", "RIG_ASSETS_DIR": filepath.FromSlash("/conf/app/assets"), "RIG_BIN_DIR": filepath.FromSlash("/conf/app/bin"),
 		"RIG_CACHE_DIR": "/cache/app", "RIG_VAR_NODE_VERSION": "24", "RIG_VAR_DB": "dev",
 		"RIG_FINGERPRINT_PY_DEPS": "abc",
 	}
