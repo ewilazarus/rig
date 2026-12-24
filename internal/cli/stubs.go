@@ -2,18 +2,6 @@ package cli
 
 import "errors"
 
-var errStub = errors.New("not implemented yet")
+type doctorCmd struct{}
 
-type (
-	statusCmd struct{}
-	lsCmd     struct{}
-	envCmd    struct{}
-	doctorCmd struct{}
-	cacheCmd  struct{}
-)
-
-func (statusCmd) Run(*session) error { return errStub }
-func (lsCmd) Run(*session) error     { return errStub }
-func (envCmd) Run(*session) error    { return errStub }
-func (doctorCmd) Run(*session) error { return errStub }
-func (cacheCmd) Run(*session) error  { return errStub }
+func (doctorCmd) Run(*session) error { return errors.New("not implemented yet") }
