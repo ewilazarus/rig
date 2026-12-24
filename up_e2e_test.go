@@ -127,6 +127,7 @@ func TestUpKilledIsRetried(t *testing.T) {
 }
 
 func TestUpInterruptedStopsHookAndRecordsFailure(t *testing.T) {
+	skipOnWindows(t, "one process cannot send another Ctrl-C")
 	s := newSandbox(t)
 	repo := s.repo()
 	s.config("[[hooks.on_setup]]\ncommands = ['echo $$ > pid; touch started; sleep 30']", nil)

@@ -172,7 +172,7 @@ func (c *Config) checkAssets(report reporter) {
 				report("%s %s %q must be a path inside its folder", kind, p.label, *p.path)
 				return
 			}
-			*p.path = filepath.Clean(*p.path)
+			*p.path = filepath.ToSlash(filepath.Clean(*p.path))
 		}
 		if first, _, _ := strings.Cut(*target, "/"); strings.EqualFold(first, ".git") {
 			report("%s target %q is inside .git", kind, *target)

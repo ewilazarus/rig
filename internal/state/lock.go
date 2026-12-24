@@ -4,8 +4,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"syscall"
 	"time"
+
+	"github.com/ewilazarus/rig/internal/platform"
 )
 
 // ErrLocked means another rig is working on the same worktree.
@@ -21,14 +22,14 @@ func (s *Store) Lock(id string) (unlock func(), err error) {
 	}
 	// Locked holds the lock for an instant, so one failure proves nothing.
 	for range 5 {
-		if err = flock(f, syscall.LOCK_EX|syscall.LOCK_NB); !errors.Is(err, syscall.EWOULDBLOCK) {
+		if err = platform.Lock(f, platform.Exclusive, false); !errors.Is(err, platform.ErrWouldBlock) {
 			break
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
 	if err != nil {
 		f.Close()
-		if errors.Is(err, syscall.EWOULDBLOCK) {
+		if errors.Is(err, platform.ErrWouldBlock) {
 			return nil, ErrLocked
 		}
 		return nil, err
@@ -42,7 +43,7 @@ func (s *Store) LockWait(name string) (unlock func(), err error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := flock(f, syscall.LOCK_EX); err != nil {
+	if err := platform.Lock(f, platform.Exclusive, true); err != nil {
 		f.Close()
 		return nil, err
 	}
@@ -56,7 +57,7 @@ func (s *Store) Locked(id string) bool {
 		return false
 	}
 	defer f.Close()
-	return errors.Is(flock(f, syscall.LOCK_SH|syscall.LOCK_NB), syscall.EWOULDBLOCK)
+	return errors.Is(platform.Lock(f, platform.Shared, false), platform.ErrWouldBlock)
 }
 
 func (s *Store) lockPath(name string) string {
@@ -69,12 +70,4 @@ func (s *Store) openLock(name string) (*os.File, error) {
 		return nil, err
 	}
 	return os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
-}
-
-func flock(f *os.File, how int) error {
-	for {
-		if err := syscall.Flock(int(f.Fd()), how); !errors.Is(err, syscall.EINTR) {
-			return err
-		}
-	}
 }

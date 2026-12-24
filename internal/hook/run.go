@@ -1,7 +1,6 @@
 package hook
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -10,10 +9,10 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/ewilazarus/rig/internal/git"
+	"github.com/ewilazarus/rig/internal/platform"
 )
 
 const (
@@ -94,9 +93,7 @@ func (r *Runner) runOne(ctx context.Context, event, command string, log *os.File
 	if namespace != "" {
 		cmd.Env = append(cmd.Env, CacheNamespaceVar+"="+namespace)
 	}
-	// Its own session, so that cancelling reaches everything it started, and
-	// so that a password prompt fails instead of waiting for nobody.
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	platform.Detach(cmd)
 	if err := cmd.Start(); err != nil {
 		return err
 	}
@@ -113,7 +110,7 @@ func (r *Runner) runOne(ctx context.Context, event, command string, log *os.File
 		case <-follow.C:
 			r.stream(log, &offset)
 		case <-ctx.Done():
-			stopGroup(cmd.Process.Pid, exited)
+			platform.StopTree(cmd.Process.Pid, exited, killGrace)
 			r.stream(log, &offset)
 			return ctx.Err()
 		}
@@ -127,12 +124,14 @@ func (r *Runner) command(command string) (cmd *exec.Cmd, namespace string, err e
 		if err != nil {
 			return nil, "", err
 		}
-		if info.Mode()&0o111 == 0 {
+		if !platform.Executable(info) {
 			return nil, "", fmt.Errorf("%s is not executable; run rig doctor --fix", path)
 		}
-		return exec.Command(path), command, nil
+		cmd, err := platform.Script(path)
+		return cmd, command, err
 	}
-	return exec.Command(cmp.Or(os.Getenv("SHELL"), "sh"), "-c", command), "", nil
+	cmd, err = platform.Shell(command)
+	return cmd, "", err
 }
 
 // Script returns the file in binDir that command names, if there is one.
@@ -151,27 +150,6 @@ func outerEnv() []string {
 	return slices.DeleteFunc(git.Env(), func(kv string) bool {
 		return strings.HasPrefix(kv, "RIG_") && !strings.HasPrefix(kv, "RIG_LOG=")
 	})
-}
-
-// stopGroup asks the process group to stop, then forces whatever is left.
-func stopGroup(pgid int, exited <-chan error) {
-	_ = syscall.Kill(-pgid, syscall.SIGTERM)
-	deadline := time.Now().Add(killGrace)
-	leaderExited := false
-	for time.Now().Before(deadline) {
-		select {
-		case <-exited:
-			leaderExited = true
-		case <-time.After(followEvery):
-		}
-		if leaderExited && syscall.Kill(-pgid, 0) != nil {
-			return
-		}
-	}
-	_ = syscall.Kill(-pgid, syscall.SIGKILL)
-	if !leaderExited {
-		<-exited
-	}
 }
 
 func (r *Runner) stream(log io.ReaderAt, offset *int64) {

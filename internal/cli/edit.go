@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/ewilazarus/rig/internal/config"
+	"github.com/ewilazarus/rig/internal/platform"
 )
 
 type editCmd struct {
@@ -19,8 +20,12 @@ func (c *editCmd) Run(s *session) error {
 		return err
 	}
 	editor := cmp.Or(os.Getenv("VISUAL"), os.Getenv("EDITOR"), "vi")
+	sh, err := platform.Sh()
+	if err != nil {
+		return err
+	}
 	// Like git, let the shell split an editor such as "code --wait".
-	cmd := exec.CommandContext(s.ctx, "sh", "-c", editor+` "$@"`, editor, filepath.Join(dir, config.FileName))
+	cmd := exec.CommandContext(s.ctx, sh, "-c", editor+` "$@"`, editor, filepath.Join(dir, config.FileName))
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, s.stdout, s.ui.w
 	return cmd.Run()
 }

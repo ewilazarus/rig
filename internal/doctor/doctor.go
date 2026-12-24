@@ -16,6 +16,7 @@ import (
 	"github.com/ewilazarus/rig/internal/git"
 	"github.com/ewilazarus/rig/internal/hook"
 	"github.com/ewilazarus/rig/internal/lifecycle"
+	"github.com/ewilazarus/rig/internal/platform"
 )
 
 // Level says how bad a finding is.
@@ -140,11 +141,11 @@ func (c *checker) hooks(cfg *config.Config) map[string]bool {
 			}
 			for _, command := range group.Commands {
 				path, ok := hook.Script(cfg.BinDir(), command)
-				if !ok || scripts[filepath.Clean(command)] {
+				if !ok || scripts[filepath.ToSlash(filepath.Clean(command))] {
 					continue
 				}
-				scripts[filepath.Clean(command)] = true
-				if info, err := os.Stat(path); err == nil && info.Mode()&0o111 == 0 {
+				scripts[filepath.ToSlash(filepath.Clean(command))] = true
+				if info, err := os.Stat(path); err == nil && !platform.Executable(info) {
 					// Whoever may read it may run it.
 					mode := info.Mode().Perm() | info.Mode().Perm()&0o444>>2
 					c.add(Warning, func() error { return os.Chmod(path, mode) }, "script %s is not executable", path)
@@ -168,6 +169,7 @@ func (c *checker) unused(dir string, used func(name string) bool) {
 		if err != nil {
 			return err
 		}
+		name = filepath.ToSlash(name)
 		if used(name) {
 			if entry.IsDir() {
 				return fs.SkipDir

@@ -72,6 +72,7 @@ func TestDoctorFindings(t *testing.T) {
 }
 
 func TestDoctorFixesScriptMode(t *testing.T) {
+	skipOnWindows(t, "every script counts as executable")
 	s := newSandbox(t)
 	repo := s.repo()
 	s.config("[[hooks.on_setup]]\ncommands = ['go']", map[string]string{"bin/go": "#!/bin/sh\ntouch ran\n"})
