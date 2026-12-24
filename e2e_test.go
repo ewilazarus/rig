@@ -35,6 +35,7 @@ type result struct {
 
 func newSandbox(t *testing.T) *sandbox {
 	t.Helper()
+	t.Parallel()
 	home, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

@@ -86,3 +86,8 @@ func createID(gitDir string) (string, error) {
 	}
 	return readID(gitDir)
 }
+
+// Adopt gives a new worktree the ID of a deleted one it takes the place of.
+func (s *Store) Adopt(gitDir, id string) error {
+	return WriteFile(filepath.Join(gitDir, idFile), []byte(id+"\n"), 0o644)
+}

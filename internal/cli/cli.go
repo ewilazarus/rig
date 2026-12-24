@@ -12,6 +12,9 @@ import (
 	"runtime/debug"
 
 	"github.com/alecthomas/kong"
+
+	"github.com/ewilazarus/rig/internal/hook"
+	"github.com/ewilazarus/rig/internal/state"
 )
 
 // Exit codes.
@@ -120,7 +123,20 @@ func (s *session) exitCode(err error) int {
 	if silent, ok := errors.AsType[silentExit](err); ok {
 		return int(silent)
 	}
+	if errors.Is(err, context.Canceled) {
+		s.ui.errorf("interrupted")
+		return exitFailure
+	}
 	s.ui.errorf("%v", err)
+	if failed, ok := errors.AsType[*hook.Error](err); ok {
+		if failed.Tail != "" {
+			fmt.Fprintf(s.ui.w, "\n%s\n\n", failed.Tail)
+		}
+		fmt.Fprintf(s.ui.w, "full output: %s\n", failed.LogPath)
+	}
+	if errors.Is(err, state.ErrLocked) {
+		return exitLocked
+	}
 	return exitFailure
 }
 

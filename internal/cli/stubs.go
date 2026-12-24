@@ -5,7 +5,6 @@ import "errors"
 var errStub = errors.New("not implemented yet")
 
 type (
-	upCmd     struct{}
 	downCmd   struct{}
 	statusCmd struct{}
 	lsCmd     struct{}
@@ -14,7 +13,6 @@ type (
 	cacheCmd  struct{}
 )
 
-func (upCmd) Run(*session) error     { return errStub }
 func (downCmd) Run(*session) error   { return errStub }
 func (statusCmd) Run(*session) error { return errStub }
 func (lsCmd) Run(*session) error     { return errStub }
