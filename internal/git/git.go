@@ -185,3 +185,9 @@ func runInput(ctx context.Context, dir, stdin string, args ...string) (string, e
 	}
 	return strings.TrimSuffix(stdout.String(), "\n"), nil
 }
+
+// IsSkipped reports whether rel is a tracked file marked by SkipWorktree.
+func (c Checkout) IsSkipped(ctx context.Context, rel string) (bool, error) {
+	out, err := run(ctx, c.Root, "--literal-pathspecs", "ls-files", "-v", "-z", "--", rel)
+	return strings.HasPrefix(out, "S "), err
+}
