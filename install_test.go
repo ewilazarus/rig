@@ -158,7 +158,7 @@ func TestInstallRefuses(t *testing.T) {
 			in.write(filepath.Join(in.downloads, "checksums.txt"), "")
 		}},
 		{"failed download", "Linux", "x86_64", "download", func(*installer) {}},
-		{"Windows", "MINGW64_NT-10.0", "x86_64", "releases/latest", func(*installer) {}},
+		{"Windows", "MINGW64_NT-10.0", "x86_64", "install.ps1", func(*installer) {}},
 		{"unknown processor", "Linux", "riscv64", "riscv64", func(*installer) {}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

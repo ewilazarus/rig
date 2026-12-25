@@ -1,0 +1,44 @@
+name: Install
+
+# Runs the install scripts against the real latest release.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [install.sh, install.ps1, .github/workflows/install.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: cat install.sh | sh
+      - run: ~/.local/bin/rig --version
+
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh] # 5.1, which comes with Windows, and 7
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install twice, keeping the PATH entries that were there
+        run: |
+          $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+          $key.SetValue('Path', '%USERPROFILE%\bin;C:\kept', 'ExpandString')
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          rig --version
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          $path = $key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+          Write-Output "PATH is $path"
+          if ($path -cne "%USERPROFILE%\bin;C:\kept;$env:LOCALAPPDATA\Programs\rig") { throw 'unexpected PATH' }
