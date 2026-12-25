@@ -25,7 +25,7 @@ main() {
 	case "$(uname -s)" in
 	Linux) os=linux ;;
 	Darwin) os=macos ;;
-	*) fail "this script is for Linux and macOS; for Windows, get the zip from $releases" ;;
+	*) fail "this script is for Linux and macOS; on Windows, use install.ps1 from PowerShell" ;;
 	esac
 	case "$(uname -m)" in
 	x86_64 | amd64) arch=amd64 ;;

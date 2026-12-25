@@ -34,15 +34,23 @@ On macOS or Linux:
 curl -fsSL https://raw.githubusercontent.com/ewilazarus/rig/main/install.sh | sh
 ```
 
-On Windows, unpack the zip from the
-[latest release](https://github.com/ewilazarus/rig/releases/latest) into a folder on your `PATH`.
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/ewilazarus/rig/main/install.ps1 | iex
+```
 
 <details>
 <summary><b>Requirements, manual downloads and troubleshooting</b></summary>
 <br>
 
-The [script](install.sh) checks the download and puts `rig` in `~/.local/bin`. Run it again to
-update. To use another folder:
+The scripts check the download before installing it. Run the same line again to update.
+
+- [`install.sh`](install.sh) puts `rig` in `~/.local/bin`
+- [`install.ps1`](install.ps1) puts it in `%LOCALAPPDATA%\Programs\rig` and adds that folder to
+  your `PATH`, unless you set `RIG_NO_MODIFY_PATH=1`
+
+To use another folder, set `RIG_INSTALL_DIR`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ewilazarus/rig/main/install.sh | RIG_INSTALL_DIR=~/bin sh
