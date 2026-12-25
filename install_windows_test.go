@@ -26,7 +26,9 @@ $env:PROCESSOR_ARCHITEW6432 = ''
 $env:PROCESSOR_ARCHITECTURE = $env:FAKE_MACHINE
 Get-Content -Raw install.ps1 | Invoke-Expression`)
 	cmd.Env = append(os.Environ(), "FAKE_DOWNLOADS="+downloads, "FAKE_MACHINE="+machine,
-		"RIG_INSTALL_DIR="+dir, "RIG_NO_MODIFY_PATH=1")
+		"RIG_INSTALL_DIR="+dir, "RIG_NO_MODIFY_PATH=1",
+		// Under PowerShell 7 this names its modules, which 5.1 can't load.
+		"PSModulePath=")
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
