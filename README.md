@@ -28,16 +28,28 @@ ready
 
 ## Install
 
-Get your system's archive from the [latest release](https://github.com/ewilazarus/rig/releases/latest)
-and put `rig` on your `PATH`. On an Apple silicon Mac, with the GitHub CLI:
+On macOS or Linux:
 
 ```sh
-gh release download -R ewilazarus/rig -p 'rig_macos_arm64.tar.gz' -O - | tar -xz -C ~/.local/bin rig
+curl -fsSL https://raw.githubusercontent.com/ewilazarus/rig/main/install.sh | sh
 ```
 
+On Windows, unpack the zip from the
+[latest release](https://github.com/ewilazarus/rig/releases/latest) into a folder on your `PATH`.
+
 <details>
-<summary><b>Other systems, requirements and troubleshooting</b></summary>
+<summary><b>Requirements, manual downloads and troubleshooting</b></summary>
 <br>
+
+The [script](install.sh) checks the download and puts `rig` in `~/.local/bin`. Run it again to
+update. To use another folder:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ewilazarus/rig/main/install.sh | RIG_INSTALL_DIR=~/bin sh
+```
+
+You can also download an archive yourself from the
+[latest release](https://github.com/ewilazarus/rig/releases/latest):
 
 | System | Archive |
 |---|---|
