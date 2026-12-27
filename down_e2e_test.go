@@ -221,9 +221,24 @@ func TestGoneWorktreeIsKeptWhenConfigIsUnreadable(t *testing.T) {
 func TestDownWithoutConfig(t *testing.T) {
 	s := newSandbox(t)
 	repo := s.repo()
-	contains(t, s.must(1, repo, "down").stderr, "rig init")
-	if r := s.must(0, repo, "down", "--if-configured"); r.stderr != "" {
-		t.Errorf("stderr = %q", r.stderr)
+	contains(t, s.must(0, repo, "down").stderr, "nothing to do", "no config for this repo", "rig init")
+	if r := s.must(0, repo, "down", "--quiet"); r.stderr != "" {
+		t.Errorf("stderr = %q, want silence", r.stderr)
+	}
+	contains(t, s.must(1, repo, "down", "--strict").stderr, "no config for this repo", "rig init")
+}
+
+func TestDownFailsIfConfigDisappearedAfterSetup(t *testing.T) {
+	s := newSandbox(t)
+	repo := s.repo()
+	s.config("", nil)
+	s.must(0, repo, "up")
+	if err := os.RemoveAll(s.configDir("app")); err != nil {
+		t.Fatal(err)
+	}
+	contains(t, s.must(1, repo, "down").stderr, "no config for this repo")
+	if s.records() != 1 {
+		t.Error("record was dropped")
 	}
 }
 

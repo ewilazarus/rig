@@ -12,12 +12,22 @@ import (
 
 // runFlags are shared by up and down.
 type runFlags struct {
-	Path         string   `arg:"" optional:"" default:"." type:"path" help:"A path in the worktree. Defaults to the current folder."`
-	Var          []string `short:"v" sep:"none" placeholder:"KEY=VALUE" help:"Pass a variable to hooks and templates (repeatable)."`
-	As           string   `placeholder:"BRANCH" help:"Evaluate hook conditions as if on this branch."`
-	DryRun       bool     `short:"n" help:"Show what would happen."`
-	IfConfigured bool     `help:"Do nothing, quietly, in a repo without a config."`
-	Verbose      bool     `help:"Show hook output as it happens."`
+	Path    string   `arg:"" optional:"" default:"." type:"path" help:"A path in the worktree. Defaults to the current folder."`
+	Var     []string `short:"v" sep:"none" placeholder:"KEY=VALUE" help:"Pass a variable to hooks and templates (repeatable)."`
+	As      string   `placeholder:"BRANCH" help:"Evaluate hook conditions as if on this branch."`
+	DryRun  bool     `short:"n" help:"Show what would happen."`
+	Strict  bool     `help:"Fail in a repo without a config."`
+	Verbose bool     `help:"Show hook output as it happens."`
+}
+
+// skip reports whether err only means that the repo has no config, which is
+// fine unless --strict is set.
+func (f *runFlags) skip(s *session, err error) bool {
+	if f.Strict || !errors.Is(err, config.ErrNoConfig) {
+		return false
+	}
+	s.ui.printf("nothing to do: %v\n", err)
+	return true
 }
 
 func (f *runFlags) vars() (map[string]string, error) {
@@ -43,7 +53,7 @@ func (c *upCmd) Run(s *session) error {
 		return err
 	}
 	checkout, dir, err := s.locate(c.Path)
-	if c.IfConfigured && errors.Is(err, config.ErrNoConfig) {
+	if c.skip(s, err) {
 		return nil
 	}
 	if err != nil {

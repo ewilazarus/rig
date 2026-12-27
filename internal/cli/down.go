@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"errors"
-
 	"github.com/ewilazarus/rig/internal/config"
 	"github.com/ewilazarus/rig/internal/lifecycle"
 )
@@ -30,7 +28,7 @@ func (c *downCmd) Run(s *session) error {
 	}
 	if !ok {
 		_, err := s.configFor(checkout)
-		if c.IfConfigured && errors.Is(err, config.ErrNoConfig) {
+		if c.skip(s, err) {
 			return nil
 		}
 		if err != nil {

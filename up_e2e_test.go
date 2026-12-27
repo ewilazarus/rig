@@ -170,11 +170,12 @@ commands = ["touch ran"]
 func TestUpWithoutConfig(t *testing.T) {
 	s := newSandbox(t)
 	repo := s.repo()
-	contains(t, s.must(1, repo, "up").stderr, "no config for this repo", "rig init")
-	if r := s.must(0, repo, "up", "--if-configured"); r.stderr != "" {
+	contains(t, s.must(0, repo, "up").stderr, "nothing to do", "no config for this repo", "rig init")
+	if r := s.must(0, repo, "up", "--quiet"); r.stderr != "" {
 		t.Errorf("stderr = %q, want silence", r.stderr)
 	}
-	contains(t, s.must(1, s.home, "up", "--if-configured").stderr, "not a git worktree")
+	contains(t, s.must(1, repo, "up", "--strict").stderr, "no config for this repo", "rig init")
+	contains(t, s.must(1, s.home, "up").stderr, "not a git worktree")
 }
 
 func TestUpBrokenConfigWritesNothing(t *testing.T) {
@@ -182,7 +183,6 @@ func TestUpBrokenConfigWritesNothing(t *testing.T) {
 	repo := s.repo()
 	s.config("[[hooks.on_teardwon]]\ncommands = ['x']", nil)
 	contains(t, s.must(1, repo, "up").stderr, "on_teardwon")
-	s.must(1, repo, "up", "--if-configured")
 }
 
 func TestUpUsageErrors(t *testing.T) {

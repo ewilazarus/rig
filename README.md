@@ -281,14 +281,14 @@ another ran it, it ends up with no `.venv`.
 <summary><b>Calling rig from other tools</b></summary>
 <br>
 
-Run `rig up --if-configured` after a worktree is created and `rig down --if-configured`
-before it is removed. `--if-configured` makes repos without a config a silent success.
+Run `rig up` after a worktree is created and `rig down` before it is removed. In a repo
+without a config they do nothing and succeed. Add `--strict` to make that a failure.
 
 - Exit codes: `0` success, `1` failure, `2` wrong usage, `75` another `rig` is already
   working on that worktree.
 - `status`, `ls`, `env` and `doctor` take `--json`.
-- To set up every new worktree automatically, put `exec rig up --if-configured` in the
-  repo's `.git/hooks/post-checkout`.
+- To set up every new worktree automatically, put `exec rig up` in the repo's
+  `.git/hooks/post-checkout`.
 
 </details>
 

@@ -16,11 +16,11 @@ This is about `rig`, the worktree tool. R's installation manager has the same na
 
 ```sh
 git worktree add ../auth -b feat/auth
-rig up --if-configured ../auth       # succeeds silently if the repo has no config
+rig up ../auth                       # does nothing if the repo has no config
 
 # ... work ...
 
-rig down --if-configured ../auth     # before removing: hooks may need its files
+rig down ../auth                     # before removing: hooks may need its files
 git worktree remove ../auth
 ```
 
@@ -68,7 +68,7 @@ JSON goes to stdout; progress and errors go to stderr.
 
 | Symptom | What to do |
 |---|---|
-| `no config for this repo` | `rig` isn't set up for this repo. Run `rig init` only if the user wants it |
+| `no config for this repo` | `rig` isn't set up for this repo. `rig up` and `rig down` still exit `0` unless you add `--strict`. Run `rig init` only if the user wants it |
 | `git tracks this file` | Pick another target. Set `override = true` only if replacing it in the worktree is intended |
 | `target already exists` | A file is where a link should go. Look at it before moving or deleting it |
 | `changed_fingerprints` in the status | Those files changed since setup. Run `rig up --force` if setup needs to run again |
